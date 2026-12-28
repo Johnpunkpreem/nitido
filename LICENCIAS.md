@@ -28,6 +28,9 @@ THE SOFTWARE.
 
 La lista exacta está en `Cargo.lock`. Usan licencias MIT, Apache 2.0, BSD, ISC, Zlib, Unicode y similares.
 
+Los textos completos, también los de las letras, están en [`LICENCIAS-TERCEROS.txt`](LICENCIAS-TERCEROS.txt). Al distribuir
+`Nitido.exe` hay que incluir con él ese archivo y [LICENSE](LICENSE). Si cambian las bibliotecas, hay que actualizarlo.
+
 ## Tipos de letra
 
-El panel incluye las letras de `epaint_default_fonts`, con licencias OFL 1.1 y Ubuntu Font License 1.0.
+El panel incluye las letras de `epaint_default_fonts`, con licencias OFL 1.1, Ubuntu Font License 1.0, MIT y Bitstream Vera.
