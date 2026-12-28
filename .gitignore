@@ -1,0 +1,10 @@
+# Rust
+/target/
+
+# Programa compilado (se publica aparte, como descarga)
+*.exe
+
+# Notas personales: nunca se suben
+/privado/
+CLAUDE.md
+.claude/
