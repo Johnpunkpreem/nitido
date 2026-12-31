@@ -18,7 +18,7 @@ Hecho en Rust; los efectos de imagen son shaders WGSL que se ejecutan en la grá
 2. Abre un video en tu reproductor. Se mejora solo.
 3. Para ampliarlo, deja el reproductor **en ventana** y pulsa `Ctrl+F10`. Si usas la pantalla completa del reproductor, él ya habrá ampliado el video y solo se mejoran nitidez y ruido.
 
-<img src="imagenes/panel-es.png" width="400" alt="Panel de Nítido con la intensidad, la reducción de ruido y los atajos">
+<img src="imagenes/panel-es.png" width="400" alt="Panel de Nítido con la intensidad, la reducción de ruido, los atajos y el inicio con Windows">
 
 | Atajo | Acción |
 |---|---|

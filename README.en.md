@@ -20,7 +20,7 @@ Written in Rust; the image effects are WGSL shaders that run on the graphics car
 2. Open a video in your player. It is enhanced automatically.
 3. To enlarge it, keep the player **in a window** and press `Ctrl+F10`. If you use the player's own full screen, the player has already enlarged the video, so only sharpness and noise are improved.
 
-<img src="imagenes/panel-en.png" width="400" alt="Nítido panel with intensity, noise reduction and shortcuts">
+<img src="imagenes/panel-en.png" width="400" alt="Nítido panel with intensity, noise reduction, shortcuts and starting with Windows">
 
 | Shortcut | Action |
 |---|---|
