@@ -68,6 +68,11 @@ Para probar: `NITIDO_GPU=intel` fuerza una gráfica y `NITIDO_CARGA=4` finge que
 | `src/startup.rs` | Inicio con Windows |
 | `src/messages.rs` | Idiomas y avisos |
 
+## Apoya el proyecto
+
+Nítido es gratis y no tiene anuncios. Si te sirve, puedes [invitarme un café en Ko-fi](https://ko-fi.com/johnpunkpreem) para ayudarme a crear más apps.
+Dar una estrella a [este proyecto](https://github.com/Johnpunkpreem/nitido) también ayuda, y no cuesta nada.
+
 ## Licencia
 
 [MIT](LICENSE). Componentes de otros autores: [LICENCIAS.md](LICENCIAS.md).

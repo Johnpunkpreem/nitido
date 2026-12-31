@@ -70,6 +70,11 @@ For testing: `NITIDO_GPU=intel` forces a graphics card and `NITIDO_CARGA=4` pret
 | `src/startup.rs` | Starting with Windows |
 | `src/messages.rs` | Languages and notices |
 
+## Support the project
+
+Nítido is free and has no ads. If you find it useful, you can [buy me a coffee on Ko-fi](https://ko-fi.com/johnpunkpreem) to help me create more apps.
+Giving [this project](https://github.com/Johnpunkpreem/nitido) a star also helps, and costs nothing.
+
 ## License
 
 [MIT](LICENSE). Third-party components: [LICENCIAS.md](LICENCIAS.md) (in Spanish).
