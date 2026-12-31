@@ -16,6 +16,9 @@ use windows::core::{BOOL, PWSTR};
 const MIN_W: i32 = 160;
 const MIN_H: i32 = 90;
 
+/// Cámaras de seguridad: usa VLC por dentro y tiene además una ventana de ajustes.
+pub const ASOMATE: &str = "asomate.exe";
+
 #[derive(Clone, PartialEq)]
 pub struct Player {
     /// Ventana principal, la que se captura.
@@ -113,6 +116,7 @@ fn video_window(window: HWND, exe: &str) -> Option<HWND> {
     // Estos programas dibujan el video en una ventana hija propia.
     let prefix = match exe {
         "vlc.exe" => "VLC video output",
+        ASOMATE => "VLC video",
         "stremio-shell-ng.exe" => "mpv",
         // La vista de video es la primera ventana hija, sea cual sea el renderizador elegido.
         "mpc-hc.exe" | "mpc-hc64.exe" | "mpc-be.exe" | "mpc-be64.exe" => "Afx:",
@@ -125,21 +129,36 @@ fn video_window(window: HWND, exe: &str) -> Option<HWND> {
             && window_rect(c).is_some_and(|r| big_enough(&r))
     });
     match child {
+        // Puede mostrar varias cámaras: se toma el panel que las contiene a todas.
+        Some(c) if exe == ASOMATE => top_child(window, c),
         Some(c) => Some(c),
-        // Sin video solo muestran sus menús: no hay nada que mejorar.
-        None if matches!(exe, "vlc.exe" | "stremio-shell-ng.exe") => None,
+        // Sin video solo muestran sus menús o ajustes: no hay nada que mejorar.
+        None if matches!(exe, "vlc.exe" | "stremio-shell-ng.exe" | ASOMATE) => None,
         None => Some(window),
     }
 }
 
+/// Hija directa de `window` que contiene a `child`.
+fn top_child(window: HWND, mut child: HWND) -> Option<HWND> {
+    loop {
+        let parent = unsafe { GetAncestor(child, GA_PARENT) };
+        if parent == window {
+            return Some(child);
+        }
+        if parent.is_invalid() {
+            return None;
+        }
+        child = parent;
+    }
+}
+
+/// Programas con alguna ventana, aunque esté oculta.
+pub fn running() -> impl Iterator<Item = String> {
+    top_windows().into_iter().filter_map(process_exe)
+}
+
 fn inspect(window: HWND, players: &[String], current: Option<&Player>) -> Option<Player> {
     if !is_shown(window) || !window_rect(window).is_some_and(|r| big_enough(&r)) {
-        return None;
-    }
-    // Diálogos y menús no cuentan, pero Windows Media Player usa una ventana así a pantalla completa.
-    if unsafe { GetWindow(window, GW_OWNER) }.is_ok_and(|o| !o.is_invalid())
-        && class_name(window) != "WMPTransition"
-    {
         return None;
     }
     // A pantalla completa, las aplicaciones de la Tienda separan su contenido de la ventana
@@ -150,6 +169,14 @@ fn inspect(window: HWND, players: &[String], current: Option<&Player>) -> Option
         None => exe_name(window)?,
     };
     if !players.contains(&exe) {
+        return None;
+    }
+    // Diálogos y menús no cuentan, pero Windows Media Player usa una ventana así a pantalla
+    // completa, y Asómate siempre, para no salir en la barra de tareas.
+    if unsafe { GetWindow(window, GW_OWNER) }.is_ok_and(|o| !o.is_invalid())
+        && exe != ASOMATE
+        && class_name(window) != "WMPTransition"
+    {
         return None;
     }
     let video = video_window(window, &exe)?;

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use windows_registry::{CLASSES_ROOT, CURRENT_USER, Key, LOCAL_MACHINE};
 
+use crate::players;
 use crate::settings::Shared;
 
 /// Ejecutable y nombre para mostrar.
@@ -33,6 +34,7 @@ pub const CATALOG: &[(&str, &str)] = &[
     ("gom.exe", "GOM Player"),
     ("gom64.exe", "GOM Player+"),
     ("bsplayer.exe", "BS.Player"),
+    (players::ASOMATE, "Asómate"),
 ];
 
 const MEDIA_PLAYER: &str = "microsoft.media.player.exe";
@@ -92,6 +94,8 @@ fn installed() -> BTreeSet<String> {
     for folder in &folders {
         search_folder(folder, &mut found);
     }
+    // Los que están abiertos ahora, aunque no tengan instalador.
+    found.extend(players::running().filter(|exe| display_name(exe).is_some()));
 
     let packages = "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages";
     if let Ok(names) = CURRENT_USER.open(packages).and_then(|k| Ok(k.keys()?.collect::<Vec<_>>())) {

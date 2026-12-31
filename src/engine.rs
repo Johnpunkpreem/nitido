@@ -120,6 +120,18 @@ fn monitor_rect(monitor: HMONITOR) -> Option<RECT> {
     unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool().then_some(info.rcMonitor)
 }
 
+/// `a` está por encima de `b`, aunque haya otras ventanas en medio.
+fn is_above(a: HWND, b: HWND) -> bool {
+    let mut h = b;
+    while let Ok(next) = unsafe { GetWindow(h, GW_HWNDPREV) } {
+        if next == a {
+            return true;
+        }
+        h = next;
+    }
+    false
+}
+
 fn is_topmost(h: HWND) -> bool {
     unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 }
 }
@@ -209,14 +221,25 @@ pub fn run(shared: Arc<Shared>) {
     if let Err(e) = run_inner(&shared) {
         shared.lock().status.error =
             Some(Notice::new("El motor se detuvo", "The engine stopped", e.as_ref()));
-        shared.repaint();
+        // Sin motor no hay icono junto al reloj: el aviso solo se ve en el panel.
+        open_panel(&shared);
     }
 }
 
 fn run_inner(shared: &Arc<Shared>) -> Result<()> {
     let overlay = create_overlay()?;
     let frame_event = unsafe { CreateEventW(None, false, false, None)? };
-    let tray = Tray::new()?;
+    // Al iniciar sesión, la barra de tareas puede tardar en estar lista.
+    let mut attempts = 60;
+    let tray = loop {
+        match Tray::new() {
+            Ok(tray) => break tray,
+            Err(e) if attempts == 0 => return Err(e),
+            Err(_) if shared.lock().quit => return Ok(()),
+            Err(_) => attempts -= 1,
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    };
 
     let mut taken = Vec::new();
     for (id, key, name) in [
@@ -316,6 +339,7 @@ fn run_inner(shared: &Arc<Shared>) -> Result<()> {
 }
 
 fn open_panel(shared: &Shared) {
+    shared.lock().open_panel = true;
     if let Some(ctx) = shared.ctx.get() {
         ctx.send_viewport_cmd(ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
@@ -547,14 +571,16 @@ impl Engine {
         let player = session.player.window;
         let above = unsafe { GetWindow(player, GW_HWNDPREV) }.unwrap_or_default();
         let after = if self.fullscreen {
-            if is_topmost(self.overlay) && self.visible {
+            // Un reproductor que siempre está al frente puede haber quedado encima.
+            if is_topmost(self.overlay) && self.visible && is_above(self.overlay, player) {
                 return Ok(());
             }
             HWND_TOPMOST
         } else if above == self.overlay && self.visible {
             return Ok(());
         } else if is_topmost(player) {
-            HWND_TOPMOST
+            // Justo encima de él, no de todo: puede haber otras ventanas al frente.
+            if above.is_invalid() || above == self.overlay { HWND_TOPMOST } else { above }
         } else if above.is_invalid() || above == self.overlay || is_topmost(above) {
             HWND_NOTOPMOST
         } else {

@@ -1,14 +1,24 @@
 # Nítido
 
+**Español** · [English](README.en.md)
+
+![Nítido: el mismo cuadro sin mejorar y mejorado](imagenes/portada-es.png)
+
+*Dibujo de prueba de 360p ampliado a 1080p con los efectos de Nítido, en intensidad media. Con un video real, el resultado depende de su calidad.*
+
 Mejora en vivo la imagen de VLC y otros reproductores de video en Windows: escalado FSR, nitidez y reducción de ruido, con intensidad ajustable.
 
 Hecho en Rust; los efectos de imagen son shaders WGSL que se ejecutan en la gráfica.
+
+**Descargas:** todavía no hay un programa listo para descargar; se publicará más adelante. Por ahora hay que [compilarlo](#compilar).
 
 ## Uso
 
 1. Abre `Nitido.exe`. Queda junto al reloj; un clic en el icono abre el panel.
 2. Abre un video en tu reproductor. Se mejora solo.
 3. Para ampliarlo, deja el reproductor **en ventana** y pulsa `Ctrl+F10`. Si usas la pantalla completa del reproductor, él ya habrá ampliado el video y solo se mejoran nitidez y ruido.
+
+<img src="imagenes/panel-es.png" width="400" alt="Panel de Nítido con la intensidad, la reducción de ruido y los atajos">
 
 | Atajo | Acción |
 |---|---|
@@ -21,13 +31,15 @@ Al abrirse, Nítido busca los reproductores instalados y los añade a la lista. 
 
 **Calidad automática:** Nítido mide cuánto tarda la gráfica en cada fotograma. Si no llega a tiempo, pausa primero la reducción de ruido y luego el escalado FSR, y los recupera cuando hay margen. La nitidez y la intensidad no cambian. Todas las opciones siguen disponibles: con *Usar todo igualmente*, o desmarcando la casilla, se aplican siempre.
 
+**Iniciar con Windows:** marca esa casilla en el panel y Nítido quedará listo junto al reloj al encender el equipo, sin abrir su ventana. Viene desactivada.
+
 Los ajustes se guardan por reproductor en `%APPDATA%\Nitido\ajustes.json`.
 
 ## Límites
 
 - El video con protección DRM (Netflix, Disney+) se ve en negro al capturarlo.
 - En pantalla completa de Nítido el teclado controla el reproductor, pero el ratón no.
-- Probado con VLC, MPC-HC, el Reproductor multimedia de Windows 11, Windows Media Player y Stremio 5. Los demás están sin probar.
+- Probado con VLC, MPC-HC, el Reproductor multimedia de Windows 11, Windows Media Player, Stremio 5 y Asómate (hasta 4 cámaras; si abre una segunda ventana, esa no se mejora). Los demás están sin probar.
 - En el Reproductor multimedia de Windows 11 se procesan y amplían también su barra de título y sus botones.
 - HDR no está contemplado.
 
@@ -53,6 +65,7 @@ Para probar: `NITIDO_GPU=intel` fuerza una gráfica y `NITIDO_CARGA=4` finge que
 | `src/render.rs`, `src/shaders.wgsl` | Efectos |
 | `src/engine.rs` | Ventana superpuesta, atajos y bandeja |
 | `src/panel.rs`, `src/settings.rs` | Panel y ajustes |
+| `src/startup.rs` | Inicio con Windows |
 | `src/messages.rs` | Idiomas y avisos |
 
 ## Licencia

@@ -8,6 +8,7 @@ use eframe::egui;
 use serde::{Deserialize, Serialize};
 
 use crate::messages::{Lang, Notice};
+use crate::players;
 use crate::quality::Cuts;
 
 /// Hasta 1 es el rango normal; por encima, el nivel Extremo.
@@ -78,10 +79,17 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        Self::path()
+        let mut s: Self = Self::path()
             .and_then(|p| std::fs::read_to_string(p).ok())
             .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        s.add_new();
+        s
+    }
+
+    /// Lo que admiten las versiones nuevas se añade una vez a las listas que ya existían.
+    fn add_new(&mut self) {
+        self.add_detected(&BTreeSet::from([players::ASOMATE.to_string()]), false);
     }
 
     /// Añade los reproductores encontrados. Los que ya se añadieron antes solo vuelven con `all`.
@@ -135,6 +143,8 @@ pub struct State {
     pub installed: Option<BTreeSet<String>>,
     /// Atajos que ya usa otro programa.
     pub taken_keys: Vec<&'static str>,
+    /// Se pidió el panel; solo cuenta si aún no se ha creado.
+    pub open_panel: bool,
     pub quit: bool,
 }
 
@@ -188,6 +198,16 @@ mod tests {
         assert_eq!(s.players, ["vlc.exe"]);
         s.add_detected(&found, true);
         assert_eq!(s.players, ["vlc.exe", "kodi.exe"]);
+    }
+
+    #[test]
+    fn asomate_se_anade_una_vez_a_listas_anteriores() {
+        let mut s: Settings = serde_json::from_str(r#"{"players":["vlc.exe"]}"#).unwrap();
+        s.add_new();
+        assert_eq!(s.players, ["vlc.exe", "asomate.exe"]);
+        s.players.pop();
+        s.add_new();
+        assert_eq!(s.players, ["vlc.exe"]);
     }
 
     #[test]

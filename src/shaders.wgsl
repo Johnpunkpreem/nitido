@@ -41,15 +41,22 @@ fn luma(c: vec3f) -> f32 {
 fn fs_ruido(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let p = vec2i(pos.xy);
     let c = leer(p);
-    let sigma = 0.02 + 0.10 * u.ruido;
+    // Se compara con un promedio de la zona: el propio centro también tiene ruido.
+    var guia = c * 4.0;
+    guia += 2.0 * (leer(p + vec2i(1, 0)) + leer(p + vec2i(-1, 0)) + leer(p + vec2i(0, 1)) + leer(p + vec2i(0, -1)));
+    guia += leer(p + vec2i(1, 1)) + leer(p + vec2i(-1, 1)) + leer(p + vec2i(1, -1)) + leer(p + vec2i(-1, -1));
+    // En un borde ese promedio mezclaría los dos lados: ahí manda el centro.
+    guia = guia / 16.0;
+    guia = mix(guia, c, smoothstep(0.10, 0.30, length(guia - c)));
+    let sigma = 0.02 + 0.12 * u.ruido;
     let kr = 1.0 / (2.0 * sigma * sigma);
     var suma = vec3f(0.0);
     var pesos = 0.0;
     for (var y = -2; y <= 2; y++) {
         for (var x = -2; x <= 2; x++) {
             let s = leer(p + vec2i(x, y));
-            let d = s - c;
-            let w = exp(-f32(x * x + y * y) * 0.22 - dot(d, d) * kr);
+            let d = s - guia;
+            let w = exp(-f32(x * x + y * y) * 0.15 - dot(d, d) * kr);
             suma += s * w;
             pesos += w;
         }
@@ -199,5 +206,9 @@ fn fs_nitidez(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let tope = 0.10 * u.intensidad + 0.08 * extra;
     let realce = clamp(dif * (0.9 * u.intensidad + 1.2 * extra), -tope, tope);
 
-    return vec4f(clamp(fina + realce, vec3f(0.0), vec3f(1.0)), 1.0);
+    // Al quitar ruido, no se marca el que queda en las zonas lisas: solo los bordes.
+    let contraste = 0.5 * luma(max(mx, e) - min(mn, e));
+    let borde_real = mix(1.0, smoothstep(0.05, 0.25, contraste), u.ruido);
+
+    return vec4f(clamp(e + (fina - e + realce) * borde_real, vec3f(0.0), vec3f(1.0)), 1.0);
 }

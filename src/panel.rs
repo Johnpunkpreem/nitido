@@ -8,6 +8,7 @@ use eframe::egui::{self, Color32, RichText, Slider, ViewportCommand};
 use crate::detect;
 use crate::messages::{Lang, Notice};
 use crate::settings::{MAX_INTENSITY, Settings, Shared};
+use crate::startup;
 
 const ACCENT: Color32 = Color32::from_rgb(150, 125, 255);
 const PRESETS: [(&str, &str, f32); 4] = [
@@ -28,15 +29,36 @@ pub struct Panel {
     /// Último reproductor visto: sus ajustes siguen a mano aunque se cierre.
     editing: String,
     save_error: Option<Notice>,
+    startup: bool,
+    startup_checked: Instant,
+    startup_error: Option<Notice>,
+}
+
+/// Espera sin ventana a que se pida el panel, guardando mientras tanto lo que cambie con los
+/// atajos. Devuelve `false` si se eligió salir.
+pub fn wait_until_wanted(shared: &Shared, saved: &mut Settings) -> bool {
+    let mut last = saved.clone();
+    loop {
+        std::thread::sleep(Duration::from_millis(150));
+        let (settings, open, quit) = {
+            let s = shared.lock();
+            (s.settings.clone(), s.open_panel, s.quit)
+        };
+        // Con dos lecturas iguales, el cambio ya terminó.
+        if settings != *saved && (settings == last || quit) && settings.save().is_ok() {
+            *saved = settings.clone();
+        }
+        if quit || open {
+            return !quit;
+        }
+        last = settings;
+    }
 }
 
 impl Panel {
-    pub fn new(cc: &eframe::CreationContext<'_>, shared: Arc<Shared>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, shared: Arc<Shared>, saved: Settings) -> Self {
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
         let _ = shared.ctx.set(cc.egui_ctx.clone());
-        let saved = shared.lock().settings.clone();
-        // Después de copiar los ajustes, para que lo detectado cuente como un cambio y se guarde.
-        detect::start(&shared, false);
         Self {
             shared,
             saved,
@@ -44,6 +66,9 @@ impl Panel {
             new_player: String::new(),
             editing: DEFAULT_PLAYER.into(),
             save_error: None,
+            startup: startup::enabled(),
+            startup_checked: Instant::now(),
+            startup_error: None,
         }
     }
 
@@ -145,7 +170,7 @@ impl Panel {
             }
             }
         });
-        for e in status.error.iter().chain(&self.save_error) {
+        for e in status.error.iter().chain(&self.save_error).chain(&self.startup_error) {
             ui.colored_label(WARNING, e.text(lang));
         }
         if !s.taken_keys.is_empty() {
@@ -312,6 +337,29 @@ impl Panel {
             });
         });
 
+        // También se puede cambiar desde el Administrador de tareas.
+        if self.startup_checked.elapsed() > Duration::from_secs(2) {
+            self.startup = startup::enabled();
+            self.startup_checked = Instant::now();
+        }
+        let mut wanted = self.startup;
+        if ui
+            .checkbox(&mut wanted, tr("Iniciar con Windows", "Start with Windows"))
+            .on_hover_text(tr(
+                "Nítido queda listo junto al reloj al encender el equipo, sin abrir esta ventana.",
+                "Nítido is ready next to the clock when you turn on the computer, without opening this window.",
+            ))
+            .changed()
+        {
+            self.startup_error = startup::set(wanted).err().map(|e| {
+                Notice::new(
+                    "No se pudo cambiar el inicio con Windows",
+                    "Starting with Windows could not be changed",
+                    &e,
+                )
+            });
+            self.startup = startup::enabled();
+        }
         ui.horizontal(|ui| {
             ui.label(tr("Idioma:", "Language:"));
             ui.selectable_value(&mut s.settings.language, Lang::Es, "Español");
