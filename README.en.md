@@ -12,7 +12,7 @@ Improves the picture of VLC and other video players on Windows, live: FSR upscal
 
 Written in Rust; the image effects are WGSL shaders that run on the graphics card.
 
-**Downloads:** there is no ready-made program to download yet; it will be published later. For now you need to [build it](#building).
+**Download:** [Nitido-Windows.zip](https://github.com/Johnpunkpreem/nitido/releases/latest/download/Nitido-Windows.zip). Extract `Nitido.exe` to a permanent folder. Windows may warn about an unknown publisher, because the program is not signed. You can also [build it](#building).
 
 ## How to use it
 

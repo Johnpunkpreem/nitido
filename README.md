@@ -10,7 +10,7 @@ Mejora en vivo la imagen de VLC y otros reproductores de video en Windows: escal
 
 Hecho en Rust; los efectos de imagen son shaders WGSL que se ejecutan en la gráfica.
 
-**Descargas:** todavía no hay un programa listo para descargar; se publicará más adelante. Por ahora hay que [compilarlo](#compilar).
+**Descarga:** [Nitido-Windows.zip](https://github.com/Johnpunkpreem/nitido/releases/latest/download/Nitido-Windows.zip). Extrae `Nitido.exe` en una carpeta fija. Windows puede avisar de que el editor es desconocido, porque el programa no está firmado. También puedes [compilarlo](#compilar).
 
 ## Uso
 
